@@ -1,0 +1,18 @@
+{
+  "Name": "YoloLiv YoloDeck",
+  "Description": "Unofficial device support plugin for the YoloLiv YoloDeck",
+  "Author": "marioherman777",
+  "Version": "0.1.0",
+  "Icon": "assets/icon",
+  "Category": "Hardware",
+  "CodePathLin": "opendeck-yolodeck-linux",
+  "CodePathMac": "opendeck-yolodeck-mac",
+  "CodePathWin": "opendeck-yolodeck-win.exe",
+  "OS": [
+    { "Platform": "linux" },
+    { "Platform": "mac", "MinimumVersion": "11.3" },
+    { "Platform": "windows", "MinimumVersion": "10" }
+  ],
+  "Actions": [],
+  "DeviceNamespace": "yd"
+}
