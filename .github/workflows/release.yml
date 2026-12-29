@@ -1,1 +1,48 @@
 name: release
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-22.04, bin: opendeck-yolodeck, out: opendeck-yolodeck-linux }
+          - { os: macos-latest, bin: opendeck-yolodeck, out: opendeck-yolodeck-mac }  # universal, see below
+          - { os: windows-latest, bin: opendeck-yolodeck.exe, out: opendeck-yolodeck-win.exe }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os != 'macOS'
+        run: cargo build --release --locked && mkdir dist && cp target/release/${{ matrix.bin }} dist/${{ matrix.out }}
+        shell: bash
+      - if: runner.os == 'macOS'
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          cargo build --release --locked --target aarch64-apple-darwin
+          mkdir dist
+          lipo -create -output dist/${{ matrix.out }} target/x86_64-apple-darwin/release/${{ matrix.bin }} target/aarch64-apple-darwin/release/${{ matrix.bin }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.out }}
+          path: dist/
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: sh package.sh
+      - run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" build/opendeck-yolodeck.plugin.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
